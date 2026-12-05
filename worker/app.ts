@@ -66,7 +66,7 @@ export function createApiApp(options: ApiOptions = {}) {
     const body = healthResponseSchema.parse({
       status: 'ok',
       aiConfigured: Boolean(env.GEMINI_API_KEY),
-      model: env.GEMINI_API_KEY ? env.GEMINI_MODEL ?? null : null,
+      model: env.GEMINI_API_KEY ? env.GEMINI_MODEL ?? 'gemini-2.5-flash' : null,
       directoryRegion: DIRECTORY_REGION,
       promptVersion: PROMPT_VERSION,
       timestamp: new Date(now()).toISOString(),
