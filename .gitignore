@@ -7,3 +7,6 @@ coverage/
 *.log
 .server.pid
 .DS_Store
+
+# local verification evidence (screenshots)
+artifacts/
