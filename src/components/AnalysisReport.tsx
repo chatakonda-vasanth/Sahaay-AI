@@ -5,6 +5,7 @@ import { ActionItem } from './ActionItem';
 import { ConfidenceMeter } from './ConfidenceMeter';
 import { EvidenceList } from './EvidenceList';
 import { UrgencyBadge } from './UrgencyBadge';
+import { VoiceAssistant } from './VoiceAssistant';
 
 type Props = {
   analysis: Analysis;
@@ -105,6 +106,8 @@ export function AnalysisReport({ analysis, engine, notices }: Props) {
           </p>
         </div>
       ) : null}
+
+      <VoiceAssistant analysis={analysis} />
 
       <div className="report__grid">
         <div className="report__column">
