@@ -34,7 +34,7 @@ export function AnalysisReport({ analysis, engine, notices }: Props) {
   };
 
   return (
-    <div className="report">
+    <div className="report" id="report">
       <div className="panel report__summary">
         <div className="report__summary-head">
           <div>
@@ -107,11 +107,13 @@ export function AnalysisReport({ analysis, engine, notices }: Props) {
         </div>
       ) : null}
 
-      <VoiceAssistant analysis={analysis} />
+      <div id="voice">
+        <VoiceAssistant analysis={analysis} />
+      </div>
 
       <div className="report__grid">
         <div className="report__column">
-          <section className="panel" aria-labelledby={ids.actions}>
+          <section className="panel" id="actions" aria-labelledby={ids.actions}>
             <div className="section__head section__head--tight">
               <h3 id={ids.actions}>Do this next</h3>
               <p>Ordered by how much immediate risk each step removes. Nothing runs automatically.</p>

@@ -61,7 +61,7 @@ export function useSpeechSynthesis(
   language: SpeechLanguage,
 ): SpeechControls {
   const supported = hasSynthesis();
-  const [status, setStatus] = useState<SpeechStatus>(supported ? 'idle' : 'unsupported');
+  const [status, setStatusState] = useState<SpeechStatus>(supported ? 'idle' : 'unsupported');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoice, setSelectedVoiceState] = useState<SpeechSynthesisVoice | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +72,14 @@ export function useSpeechSynthesis(
   const analysisRef = useRef<Analysis | null>(analysis);
   const languageRef = useRef<SpeechLanguage>(language);
   const selectedVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
+  // Mirror of status for use inside stable callbacks without stale closures.
+  const statusRef = useRef<SpeechStatus>(supported ? 'idle' : 'unsupported');
+  const pausedRef = useRef(false);
+
+  const setStatus = useCallback((next: SpeechStatus) => {
+    statusRef.current = next;
+    setStatusState(next);
+  }, []);
 
   useEffect(() => {
     analysisRef.current = analysis;
@@ -115,25 +123,38 @@ export function useSpeechSynthesis(
     if (!supported) return;
     const synth = window.speechSynthesis;
     sessionRef.current += 1;
-    synth.cancel();
+    pausedRef.current = false;
+    try {
+      synth.cancel();
+    } catch {
+      // ignore
+    }
     chunksRef.current = analysis ? buildSpeechChunks(analysis) : [];
     indexRef.current = 0;
     setError(null);
-    setStatus(analysis ? 'idle' : 'idle');
-  }, [supported, analysis]);
+    setStatus('idle');
+  }, [supported, analysis, setStatus]);
 
   // Reset on language change while speaking.
   useEffect(() => {
     if (!supported) return;
     const synth = window.speechSynthesis;
-    if (status === 'speaking' || status === 'paused' || status === 'preparing') {
+    if (
+      statusRef.current === 'speaking' ||
+      statusRef.current === 'paused' ||
+      statusRef.current === 'preparing'
+    ) {
       sessionRef.current += 1;
-      synth.cancel();
+      pausedRef.current = false;
+      try {
+        synth.cancel();
+      } catch {
+        // ignore
+      }
       indexRef.current = 0;
       setStatus('idle');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language]);
+  }, [language, supported, setStatus]);
 
   const setSelectedVoice = useCallback((voice: SpeechSynthesisVoice | null) => {
     setSelectedVoiceState(voice);
@@ -147,6 +168,7 @@ export function useSpeechSynthesis(
       const chunks = chunksRef.current;
       if (index >= chunks.length) {
         if (session !== sessionRef.current) return;
+        pausedRef.current = false;
         setStatus('completed');
         return;
       }
@@ -156,6 +178,7 @@ export function useSpeechSynthesis(
         return;
       }
       indexRef.current = index;
+      pausedRef.current = false;
       setStatus('speaking');
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = localeFor(languageRef.current);
@@ -165,14 +188,34 @@ export function useSpeechSynthesis(
       utterance.pitch = 1;
       utterance.volume = 1;
 
+      utterance.onstart = () => {
+        if (session !== sessionRef.current) return;
+        if (pausedRef.current) return;
+        setStatus('speaking');
+      };
+      utterance.onpause = () => {
+        if (session !== sessionRef.current) return;
+        // Only react to a genuine pause of the current utterance.
+        pausedRef.current = true;
+        setStatus('paused');
+      };
+      utterance.onresume = () => {
+        if (session !== sessionRef.current) return;
+        pausedRef.current = false;
+        setStatus('speaking');
+      };
       utterance.onend = () => {
         if (session !== sessionRef.current) return;
+        // Never advance while paused; a paused utterance must not be treated
+        // as completed.
+        if (pausedRef.current || statusRef.current === 'paused') return;
         speakChunk(session, index + 1);
       };
       utterance.onerror = (event) => {
         if (session !== sessionRef.current) return;
-        // 'interrupted' and 'canceled' are expected during stop/replay.
+        // 'interrupted' and 'canceled' are expected during stop/replay/pause.
         if (event.error === 'interrupted' || event.error === 'canceled') return;
+        if (pausedRef.current) return;
         setError('Speech playback failed. You can try again.');
         setStatus('error');
       };
@@ -184,7 +227,7 @@ export function useSpeechSynthesis(
         setStatus('error');
       }
     },
-    [supported],
+    [supported, setStatus],
   );
 
   const listen = useCallback(() => {
@@ -200,14 +243,15 @@ export function useSpeechSynthesis(
       setStatus('error');
       return;
     }
-    const voice = selectedVoiceRef.current;
-    if (!voice && compatibleVoices(window.speechSynthesis.getVoices(), languageRef.current).length === 0) {
-      // Allow playback without an explicit voice object; the browser picks by lang.
-    }
     const synth = window.speechSynthesis;
-    synth.cancel();
     sessionRef.current += 1;
     const session = sessionRef.current;
+    pausedRef.current = false;
+    try {
+      synth.cancel();
+    } catch {
+      // ignore
+    }
     chunksRef.current = chunks;
     indexRef.current = 0;
     setError(null);
@@ -217,42 +261,69 @@ export function useSpeechSynthesis(
       if (session !== sessionRef.current) return;
       speakChunk(session, 0);
     }, 0);
-  }, [supported, speakChunk]);
+  }, [supported, speakChunk, setStatus]);
 
   const pause = useCallback(() => {
     if (!supported) return;
-    if (status !== 'speaking') return;
+    if (statusRef.current !== 'speaking') return;
+    const synth = window.speechSynthesis;
+    pausedRef.current = true;
     try {
-      window.speechSynthesis.pause();
+      synth.pause();
     } catch {
       // ignore
     }
+    // If the browser does not emit onpause, keep state consistent.
     setStatus('paused');
-  }, [supported, status]);
+  }, [supported, setStatus]);
 
   const resume = useCallback(() => {
     if (!supported) return;
-    if (status !== 'paused') return;
+    if (statusRef.current !== 'paused') return;
+    const synth = window.speechSynthesis;
+    pausedRef.current = false;
     try {
-      window.speechSynthesis.resume();
+      synth.resume();
     } catch {
-      // ignore
+      setError('Speech playback failed. You can try again.');
+      setStatus('error');
+      return;
+    }
+    // Some engines fail to resume natively (synthesis stays paused). Fall back
+    // to re-speaking the current chunk without restarting the whole plan.
+    if (synth.paused) {
+      pausedRef.current = false;
+      setStatus('preparing');
+      try {
+        synth.cancel();
+      } catch {
+        // ignore
+      }
+      const session = sessionRef.current;
+      window.setTimeout(() => {
+        if (session !== sessionRef.current) return;
+        if (pausedRef.current) return;
+        speakChunk(session, indexRef.current);
+      }, 0);
+      return;
     }
     setStatus('speaking');
-  }, [supported, status]);
+  }, [supported, speakChunk, setStatus]);
 
   const stop = useCallback(() => {
     if (!supported) return;
     sessionRef.current += 1;
+    pausedRef.current = false;
+    const synth = window.speechSynthesis;
     try {
-      window.speechSynthesis.cancel();
+      synth.cancel();
     } catch {
       // ignore
     }
     indexRef.current = 0;
     setError(null);
     setStatus('idle');
-  }, [supported]);
+  }, [supported, setStatus]);
 
   const replay = useCallback(() => {
     stop();
@@ -267,6 +338,7 @@ export function useSpeechSynthesis(
     if (!supported) return;
     return () => {
       sessionRef.current += 1;
+      pausedRef.current = false;
       try {
         window.speechSynthesis.cancel();
       } catch {

@@ -13,6 +13,7 @@ import { AnalysisReport } from './components/AnalysisReport';
 import { HowItWorks } from './components/HowItWorks';
 import { Footer } from './components/Footer';
 import { StatusRegion } from './components/StatusRegion';
+import { DashboardNav } from './components/DashboardNav';
 
 export default function App() {
   const [text, setText] = useState('');
@@ -94,8 +95,12 @@ export default function App() {
       <Header />
 
       <main id="main">
-        <Hero />
-        <ScenarioGallery onSelect={handleScenario} disabled={loading} />
+        <DashboardNav />
+        <div id="home">
+          <Hero />
+        </div>
+        <div id="analyze">
+          <ScenarioGallery onSelect={handleScenario} disabled={loading} />
 
         <div className="wrap workspace">
           <InputPanel
@@ -191,6 +196,7 @@ export default function App() {
               />
             ) : null}
           </section>
+        </div>
         </div>
 
         <HowItWorks />
