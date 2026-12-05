@@ -122,6 +122,23 @@ describe('validateAiAnalysis invariants', () => {
     expect(validated?.checks.find((check) => check.name === 'urgency-floor')?.passed).toBe(true);
   });
 
+  it('keeps a model-only fire reading at high urgency', () => {
+    const vague = 'Something is happening near my house and I am not sure what to do.';
+    const baseline = analyseWithRules(vague);
+    expect(baseline.category).not.toBe('fire');
+    const validated = validateAiAnalysis(
+      makeAi({
+        situation: { category: 'fire', summary: 'Smoke visible in the photo.' },
+        urgency: { level: 'low', rationale: 'Not sure.', timeframeMinutes: null },
+      }),
+      baseline,
+    );
+    expect(validated?.ai.situation.category).toBe('fire');
+    expect(validated?.ai.urgency.level).toBe('high');
+    expect(validated?.repairedFields).toContain('urgency.fire-floor');
+    expect(validated?.checks.find((check) => check.name === 'urgency-floor')?.passed).toBe(true);
+  });
+
   it('drops actions outside the allowlist', () => {
     const baseline = analyseWithRules(FLOOD);
     const validated = validateAiAnalysis(

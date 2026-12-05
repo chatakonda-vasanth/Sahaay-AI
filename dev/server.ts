@@ -12,6 +12,15 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { createApiApp } from '../worker/app';
 import { isProduction, secureResponse, type RuntimeEnv } from '../worker/http';
 
+// `.env` is the documented local setup (see .env.example). Node's loader is
+// used rather than a dependency; a missing file is expected and means the real
+// process environment is the only source. Production never runs this file.
+try {
+  process.loadEnvFile();
+} catch {
+  // No .env present: fall back to exported environment variables.
+}
+
 const env: RuntimeEnv = {
   GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim() || undefined,
   GEMINI_MODEL: process.env.GEMINI_MODEL?.trim() || undefined,

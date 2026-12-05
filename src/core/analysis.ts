@@ -127,13 +127,23 @@ export function validateAiAnalysis(raw: unknown, baseline: Baseline): ValidatedA
   const clampedScore = Math.max(0, Math.min(ai.confidence.score, scoreCap));
   if (clampedScore !== ai.confidence.score) repairedFields.push('confidence.score');
 
+  const finalCategory = keepBaselineCategory ? baseline.category : ai.situation.category;
+  // The model may recognise fire from an image where the text carries no fire
+  // cue, so the deterministic fire floor has to be re-applied to the merged
+  // category, not only to the wording baseline.
+  const finalUrgency: UrgencyLevel =
+    finalCategory === 'fire' && urgencyRank(flooredUrgency) < urgencyRank('high')
+      ? 'high'
+      : flooredUrgency;
+  if (finalUrgency !== flooredUrgency) repairedFields.push('urgency.fire-floor');
+
   const normalised: AiAnalysis = {
     ...ai,
     recommendedActionIds: knownActions,
-    urgency: { ...ai.urgency, level: flooredUrgency },
+    urgency: { ...ai.urgency, level: finalUrgency },
     situation: {
       ...ai.situation,
-      category: keepBaselineCategory ? baseline.category : ai.situation.category,
+      category: finalCategory,
     },
     location: { ...ai.location, confidence: locationConfidence },
     confidence: { ...ai.confidence, score: clampedScore },
