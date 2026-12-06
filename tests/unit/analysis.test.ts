@@ -93,6 +93,46 @@ describe('buildAnalysis without a model', () => {
     expect(analysis.input.characters).toBe(4000);
   });
 
+  it('analyses the voice transcript, not only the typed text', () => {
+    const request = analyzeRequestSchema.parse({
+      text: 'help',
+      transcript: 'There is fire and smoke in the kitchen, we are outside now.',
+      inputMode: 'voice',
+    });
+    const analysis = buildAnalysis({
+      request,
+      ai: null,
+      engine: 'rules',
+      model: null,
+      durationMs: 3,
+      id: 'an_transcript',
+    });
+    expect(analysis.situation.category).toBe('fire');
+    expect(analysis.urgency.level).toBe('high');
+    expect(analysis.actions.map((action) => action.id)).toContain('evacuate-building');
+    expect(analysis.input.kind).toBe('text+voice');
+    expect(analysis.input.hasVoiceTranscript).toBe(true);
+  });
+
+  it('does not duplicate a transcript that already appears in the text', () => {
+    const spoken = 'There is smoke in the corridor';
+    const request = analyzeRequestSchema.parse({
+      text: spoken,
+      transcript: spoken,
+      inputMode: 'voice',
+    });
+    const analysis = buildAnalysis({
+      request,
+      ai: null,
+      engine: 'rules',
+      model: null,
+      durationMs: 3,
+      id: 'an_transcript_dup',
+    });
+    expect(analysis.input.characters).toBe(spoken.length);
+    expect(analysis.situation.category).toBe('fire');
+  });
+
   it('describes combined voice and photo input', () => {
     const request = analyzeRequestSchema.parse({
       text: 'There is smoke in the corridor',
@@ -138,6 +178,21 @@ describe('validateAiAnalysis invariants', () => {
     expect(validated?.ai.urgency.level).toBe('high');
     expect(validated?.repairedFields).toContain('urgency.fire-floor');
     expect(validated?.checks.find((check) => check.name === 'urgency-floor')?.passed).toBe(true);
+  });
+
+  it('keeps the deterministic action floor when every model action is unknown', () => {
+    const baseline = analyseWithRules(FLOOD);
+    const validated = validateAiAnalysis(
+      makeAi({ recommendedActionIds: ['orbital-strike', 'launch-missiles'] }),
+      baseline,
+    );
+    expect(validated?.ai.recommendedActionIds).toEqual([]);
+    expect(validated?.repairedFields).toContain('recommendedActionIds.empty');
+    expect(validated?.checks.find((check) => check.name === 'action-allowlist')?.passed).toBe(true);
+
+    const analysis = run(FLOOD, makeAi({ recommendedActionIds: ['orbital-strike'] }));
+    expect(analysis.actions.map((action) => action.id)).toContain('move-to-higher-ground');
+    expect(analysis.actions.length).toBeGreaterThan(0);
   });
 
   it('drops actions outside the allowlist', () => {

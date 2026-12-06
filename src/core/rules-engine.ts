@@ -5,7 +5,7 @@ import type {
   UrgencyLevel,
   VulnerableGroupName,
 } from './types';
-import { detectSignals } from './signals';
+import { detectSignals, type SignalGroup } from './signals';
 import { findLocationMention, redactPII } from './text';
 import { defaultActionIdsFor } from './actions';
 import { MAX_MISSING_INFO, MAX_RISKS } from './limits';
@@ -13,7 +13,7 @@ import type { LocationConfidence } from './schema';
 
 export type Baseline = {
   category: SituationCategory;
-  categoryScores: Record<string, number>;
+  categoryScores: Record<SituationCategory, number>;
   urgency: UrgencyLevel;
   intentPrimary: string;
   intentDescription: string;
@@ -99,7 +99,7 @@ const INTENT: Record<SituationCategory, { primary: string; description: string }
  */
 export function analyseWithRules(input: string): Baseline {
   const signals = detectSignals(input);
-  const categoryScores: Record<string, number> = {
+  const categoryScores: Record<SituationCategory, number> = {
     flood: signals.groups.flood,
     fire: signals.groups.fire,
     traffic: signals.groups.traffic,
@@ -167,8 +167,8 @@ export function analyseWithRules(input: string): Baseline {
 }
 
 function pickCategory(
-  scores: Record<string, number>,
-  groups: Record<string, number>,
+  scores: Record<SituationCategory, number>,
+  groups: Record<SignalGroup, number>,
 ): SituationCategory {
   // A second-hand claim about a hazard is a verification problem, not an
   // evacuation order. Checking the claim has to come before acting on it.
@@ -188,7 +188,7 @@ function pickCategory(
 }
 
 function pickUrgency(
-  groups: Record<string, number>,
+  groups: Record<SignalGroup, number>,
   category: SituationCategory,
   hasVulnerable: boolean,
 ): UrgencyLevel {
@@ -235,7 +235,7 @@ const VULNERABLE_LABELS: ReadonlyArray<{ pattern: RegExp; label: VulnerableGroup
 
 function collectVulnerableGroups(
   text: string,
-  groups: Record<string, number>,
+  groups: Record<SignalGroup, number>,
 ): VulnerableGroupName[] {
   if (groups.vulnerable === 0) return [];
   const found: VulnerableGroupName[] = [];
@@ -406,7 +406,7 @@ function buildRisks(category: SituationCategory, urgency: UrgencyLevel, medical:
 function buildActionIds(
   category: SituationCategory,
   medical: boolean,
-  groups: Record<string, number>,
+  groups: Record<SignalGroup, number>,
   location: { description: string | null },
 ): string[] {
   const ids = defaultActionIdsFor(category, medical);
@@ -419,7 +419,7 @@ function buildActionIds(
 function buildUncertainties(args: {
   category: SituationCategory;
   location: { description: string | null; confidence: LocationConfidence };
-  signals: Record<string, number>;
+  signals: Record<SignalGroup, number>;
   redactions: number;
 }): string[] {
   const { category, location, signals, redactions } = args;
@@ -443,7 +443,7 @@ function buildUncertainties(args: {
 function scoreBaselineConfidence(args: {
   text: string;
   category: SituationCategory;
-  categoryScores: Record<string, number>;
+  categoryScores: Record<SituationCategory, number>;
   location: { description: string | null; confidence: LocationConfidence };
   ambiguity: number;
 }): { score: number; drivers: string[] } {

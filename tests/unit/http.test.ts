@@ -73,6 +73,10 @@ describe('validateImage', () => {
 
     const empty = validateImage({ mimeType: 'image/png', dataBase64: '' });
     expect(empty.ok).toBe(false);
+
+    const whitespaceOnly = validateImage({ mimeType: 'image/png', dataBase64: '   ' });
+    expect(whitespaceOnly.ok).toBe(false);
+    if (!whitespaceOnly.ok) expect(whitespaceOnly.code).toBe('IMAGE_DATA');
   });
 
   it('enforces the 3 MB decoded limit', () => {

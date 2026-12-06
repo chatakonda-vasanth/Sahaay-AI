@@ -3,7 +3,7 @@
 ## Commands
 
 ```bash
-npm test                 # 233 tests, 21 files
+npm test                 # 244 tests, 21 files
 npm run test:coverage    # same run + enforced thresholds
 npm run verify           # typecheck + lint + coverage + production build
 ```
@@ -12,9 +12,9 @@ Measured on 2026-12-06 with Node 24 / Vitest 2.1.8:
 
 ```
 Test Files  21 passed (21)
-     Tests  233 passed (233)
+     Tests  244 passed (244)
 
-All files   % Stmts 97.64 | % Branch 89.15 | % Funcs 98.01 | % Lines 97.64
+All files   % Stmts 98.10 | % Branch 90.31 | % Funcs 98.01 | % Lines 98.10
 src/core          98.86 | 92.03 | 100    | 98.86
 src/lib           93.14 | 90.90 | 100    | 93.14
 worker            95.79 | 84.38 | 93.93  | 95.79
@@ -30,11 +30,11 @@ covered by behaviour tests rather than line coverage, which is why they are outs
 | --- | --- | --- |
 | Input hygiene | `tests/unit/text.test.ts` | Unicode NFKC, control characters, 4,000-char truncation, injection families, PII redaction, coordinate validation, landmark inference, id shape |
 | Signal lexicon | `tests/unit/signals.test.ts` | suffix matching, word boundaries, one hit per entry, vulnerability + medical combination, zero-signal text |
-| Deterministic engine | `tests/unit/rules-engine.test.ts` | all six demo paths, claim-before-hazard precedence, injury urgency, medical category, missing questions, redacted preview, urgency helpers |
+| Deterministic engine | `tests/unit/rules-engine.test.ts` | all six demo paths, claim-before-hazard precedence, injury urgency, vulnerable-person escalation, medical category, missing questions, redacted preview, urgency helpers |
 | Capabilities | `tests/unit/actions.test.ts` | every external action requires confirmation, every contact id exists, unknown ids dropped, category filtering, priority cap, note appending |
 | Directory | `tests/unit/contacts.test.ts` | stable short codes, de-duplication, unknown ids, dial-safe format |
 | Evidence + confidence | `tests/unit/evidence-confidence.test.ts` | user text never verified, live data marked unavailable, model evidence only when used, confidence blend + cap + bands |
-| Validation + assembly | `tests/unit/analysis.test.ts` | schema-valid output, urgency floor, unknown action drop, location downgrade, confidence cap, category preservation, invalid model fallback, truncation, medical disclaimer |
+| Validation + assembly | `tests/unit/analysis.test.ts` | schema-valid output, urgency floor, unknown action drop plus action floor, location downgrade, confidence cap, category preservation, invalid model fallback, transcript-only hazards, truncation, medical disclaimer |
 | Browser API client | `tests/unit/api.test.ts` | payload shape, validated error body, error outside the contract, non-JSON error page, contract mismatch, unreadable body, transport failure, abort passthrough, health parsing |
 | Status copy | `tests/unit/status.test.ts` | idle/live/error/success live-region messages without echoing input |
 | Shared limits | `tests/unit/limits.test.ts` | image MIME type guard, request vs image limit ordering |

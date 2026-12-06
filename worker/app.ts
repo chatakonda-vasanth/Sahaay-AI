@@ -8,7 +8,7 @@ import {
   type AnalyzeRequest,
 } from '../src/core/schema';
 import { buildAnalysis, sanitizeNotices } from '../src/core/analysis';
-import { normalizeText } from '../src/core/text';
+import { composeRequestText, normalizeText } from '../src/core/text';
 import { DIRECTORY_REGION } from '../src/core/contacts';
 import {
   PROMPT_VERSION,
@@ -154,7 +154,7 @@ export function createApiApp(options: ApiOptions = {}) {
     }
 
     const payload = parsed.data;
-    const requestText = composeText(payload);
+    const requestText = composeRequestText(payload);
     const normalized = normalizeText(requestText);
     if (normalized.characters < 4) {
       return error(c, 422, 'INVALID_REQUEST', 'Please describe the situation in at least a few words.', env, [
@@ -274,13 +274,6 @@ async function runAnalysis(args: RunAnalysisArgs): Promise<AnalyzeOutcome> {
       durationMs: Math.max(0, args.now() - started),
     };
   }
-}
-
-function composeText(payload: AnalyzeRequest): string {
-  const transcript = payload.transcript?.trim();
-  if (!transcript) return payload.text;
-  if (payload.text.includes(transcript)) return payload.text;
-  return `${payload.text}\n\nVoice transcript: ${transcript}`;
 }
 
 function payloadTooLarge(c: Context<{ Bindings: RuntimeEnv }>, env: RuntimeEnv) {

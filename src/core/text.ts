@@ -44,6 +44,21 @@ export function normalizeText(raw: string): NormalizedText {
   };
 }
 
+/**
+ * The effective user content: typed text plus any voice transcript. The worker
+ * validates and the core analyses this same string, so a hazard cue spoken into
+ * the microphone can never be ignored by the deterministic safety floor.
+ */
+export function composeRequestText(request: {
+  text: string;
+  transcript?: string;
+}): string {
+  const transcript = request.transcript?.trim();
+  if (!transcript) return request.text;
+  if (request.text.includes(transcript)) return request.text;
+  return `${request.text}\n\nVoice transcript: ${transcript}`;
+}
+
 export function countWords(text: string): number {
   const trimmed = text.trim();
   if (trimmed.length === 0) return 0;

@@ -115,7 +115,7 @@ Other commands:
 ```bash
 npm run typecheck     # tsc --noEmit, strict
 npm run lint          # eslint, zero warnings allowed
-npm test              # 233 tests, 21 files
+npm test              # 244 tests, 21 files
 npm run test:coverage # coverage with enforced thresholds
 npm run build         # typecheck + UI build + worker bundle
 npm run verify        # typecheck + lint + coverage + build

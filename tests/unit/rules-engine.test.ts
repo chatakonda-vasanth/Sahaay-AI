@@ -6,6 +6,7 @@ import {
   higherUrgency,
   urgencyRank,
 } from '../../src/core/rules-engine';
+import type { SituationCategory } from '../../src/core/schema';
 
 const FLOOD = 'I am near the old bridge on the highway, the water is rising fast and my grandmother is with me. She is 82 and cannot walk far. I need help finding a safe place, please help.';
 const FIRE = 'There is smoke coming from the flat below mine on the third floor of our building in Green Park colony. I can smell burning plastic and my neighbour says her husband is still inside. We are all outside now.';
@@ -47,6 +48,38 @@ describe('analyseWithRules', () => {
     const baseline = analyseWithRules('The road is flooded near the market.');
     expect(baseline.category).toBe('flood');
     expect(baseline.urgency).toBe('moderate');
+  });
+
+  it('bumps a non-critical hazard one level when a vulnerable person is present', () => {
+    const baseline = analyseWithRules(
+      'The road is flooded near the market and my grandmother is with me.',
+    );
+    expect(baseline.category).toBe('flood');
+    expect(baseline.vulnerableGroups).toContain('Older adult');
+    // Moderate from the flood category, raised once for the older adult.
+    expect(baseline.urgency).toBe('high');
+
+    // The same escalation must never push past the wording-based ceiling.
+    const critical = analyseWithRules(
+      'The water is rising fast and my grandmother is trapped.',
+    );
+    expect(critical.category).toBe('flood');
+    expect(critical.vulnerableGroups).toContain('Older adult');
+    expect(critical.urgency).toBe('critical');
+  });
+
+  it('scores every situation category with a finite number', () => {
+    const baseline = analyseWithRules(FIRE);
+    expect(Object.keys(baseline.categoryScores).sort()).toEqual([
+      'elderly-care',
+      'fire',
+      'flood',
+      'medical-info',
+      'other',
+      'public-safety',
+      'traffic',
+    ]);
+    expect(Object.values(baseline.categoryScores).every(Number.isFinite)).toBe(true);
   });
 
   it('keeps a road injury as traffic rather than medical, and raises urgency', () => {
@@ -96,6 +129,17 @@ describe('analyseWithRules', () => {
     expect(baseline.redactedPreview).not.toContain('9876543210');
     expect(baseline.redactions).toBe(1);
     expect(baseline.category).toBe('fire');
+  });
+});
+
+function assertCategoryScores(_scores: Record<SituationCategory, number>): void {
+  void _scores;
+}
+
+describe('category score typing', () => {
+  it('rejects a misspelled category key at compile time', () => {
+    // @ts-expect-error - "flod" is not a SituationCategory, so this must not compile.
+    assertCategoryScores({ flood: 0, flod: 1 });
   });
 });
 

@@ -12,6 +12,7 @@ import { isKnownActionId, materializeActions } from './actions';
 import { buildEvidence, MEDICAL_DISCLAIMER } from './evidence';
 import { computeConfidence } from './confidence';
 import {
+  composeRequestText,
   createId,
   detectInjection,
   normalizeText,
@@ -43,7 +44,9 @@ export function buildAnalysis(args: BuildAnalysisArgs): Analysis {
   const id = args.id ?? createId('an');
   const checkedAt = now.toISOString();
 
-  const normalized: NormalizedText = normalizeText(request.text);
+  // Analyse the same effective content the model receives, so voice transcripts
+  // are covered by the deterministic safety floor as well.
+  const normalized: NormalizedText = normalizeText(composeRequestText(request));
   const baseline = analyseWithRules(normalized.text);
   const validated = rawAi ? validateAiAnalysis(rawAi, baseline) : null;
   const ai = validated?.ai ?? null;
