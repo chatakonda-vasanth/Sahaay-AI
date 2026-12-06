@@ -6,11 +6,16 @@
  * worker/index.ts is the deployment entry point.
  */
 import { Hono } from 'hono';
-import type { ExecutionContext } from 'hono';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { createApiApp } from '../worker/app';
-import { isProduction, secureResponse, type RuntimeEnv } from '../worker/http';
+import {
+  createExecutionContext,
+  isAssetPath,
+  isProduction,
+  secureResponse,
+  type RuntimeEnv,
+} from '../worker/http';
 
 // `.env` is the documented local setup (see .env.example). Node's loader is
 // used rather than a dependency; a missing file is expected and means the real
@@ -42,13 +47,7 @@ app.use('*', async (c, next) => {
   });
 });
 
-app.all('/api/*', (c) => {
-  const executionCtx = {
-    waitUntil: () => undefined,
-    passThroughOnException: () => undefined,
-  } as unknown as ExecutionContext;
-  return api.fetch(c.req.raw, env, executionCtx);
-});
+app.all('/api/*', (c) => api.fetch(c.req.raw, env, createExecutionContext()));
 
 const indexHandler = serveStatic({ path: './dist/index.html' });
 
@@ -57,7 +56,7 @@ app.get('*', async (c) => {
   const { pathname } = new URL(c.req.url);
   // A missing file is a 404, never the SPA shell. Mirrors the Worker entry so a
   // broken asset is visible locally instead of silently returning HTML.
-  if (/\.[a-z0-9]{1,8}$/iu.test(pathname) && !/\.html?$/iu.test(pathname)) {
+  if (isAssetPath(pathname) && !/\.html?$/iu.test(pathname)) {
     return c.text('Not found', 404);
   }
   const served = await indexHandler(c, async () => undefined);

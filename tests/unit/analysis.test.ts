@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildAnalysis, sanitizeNotices, validateAiAnalysis } from '../../src/core/analysis';
+import { buildAnalysis, sanitizeNotices } from '../../src/core/analysis';
+import { validateAiAnalysis } from '../../src/core/validation';
 import { analyseWithRules } from '../../src/core/rules-engine';
 import { analysisSchema, analyzeRequestSchema, type AiAnalysis } from '../../src/core/schema';
 import { MEDICAL_DISCLAIMER } from '../../src/core/evidence';

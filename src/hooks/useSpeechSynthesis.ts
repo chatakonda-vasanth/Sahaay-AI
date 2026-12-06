@@ -114,7 +114,7 @@ export function useSpeechSynthesis(
     const compatible = compatibleVoices(voices, language);
     setSelectedVoiceState((current) => {
       if (current && compatible.some((voice) => voice === current)) return current;
-      return compatible.length > 0 ? compatible[0]! : null;
+      return compatible[0] ?? null;
     });
   }, [supported, voices, language]);
 

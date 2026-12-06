@@ -68,8 +68,11 @@ deterministic baseline: category, urgency floor, risks, questions, actions   src
         +--> Gemini (optional, schema-constrained, 20 s timeout)             worker/gemini.ts
         |         |
         |         v
-        |    validate: schema, action allowlist, urgency floor, location     src/core/analysis.ts
+        |    validate: schema, action allowlist, urgency floor, location     src/core/validation.ts
         |    precision, confidence cap, medical safety
+        |         |
+        |         v
+        |    merge with the deterministic baseline + assemble                 src/core/analysis.ts
         v
 allowlisted action materialisation + directory contacts + evidence labels    src/core/actions.ts, evidence.ts
         |
@@ -112,7 +115,7 @@ Other commands:
 ```bash
 npm run typecheck     # tsc --noEmit, strict
 npm run lint          # eslint, zero warnings allowed
-npm test              # 216 tests, 18 files
+npm test              # 233 tests, 21 files
 npm run test:coverage # coverage with enforced thresholds
 npm run build         # typecheck + UI build + worker bundle
 npm run verify        # typecheck + lint + coverage + build

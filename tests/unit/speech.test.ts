@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { buildAnalysis } from '../../src/core/analysis';
 import { analyzeRequestSchema } from '../../src/core/schema';
 import {
+  SPEECH_LANGUAGES,
   SPEECH_LOCALES,
   buildSpeechChunks,
+  isSpeechLanguage,
   isValidSpeechPlan,
   speechLanguageFromTag,
   splitIntoSentences,
@@ -23,6 +25,14 @@ function analysisFor(text: string) {
 }
 
 describe('speech language helpers', () => {
+  it('exposes a guard for the supported language list', () => {
+    expect(SPEECH_LANGUAGES).toEqual(['en', 'te', 'hi']);
+    expect(isSpeechLanguage('te')).toBe(true);
+    expect(isSpeechLanguage('hi')).toBe(true);
+    expect(isSpeechLanguage('fr')).toBe(false);
+    expect(isSpeechLanguage('')).toBe(false);
+  });
+
   it('maps browser tags to supported languages', () => {
     expect(speechLanguageFromTag('te-IN')).toBe('te');
     expect(speechLanguageFromTag('hi')).toBe('hi');

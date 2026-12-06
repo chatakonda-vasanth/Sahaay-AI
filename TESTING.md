@@ -3,7 +3,7 @@
 ## Commands
 
 ```bash
-npm test                 # 216 tests, 18 files
+npm test                 # 233 tests, 21 files
 npm run test:coverage    # same run + enforced thresholds
 npm run verify           # typecheck + lint + coverage + production build
 ```
@@ -11,13 +11,13 @@ npm run verify           # typecheck + lint + coverage + production build
 Measured on 2026-12-06 with Node 24 / Vitest 2.1.8:
 
 ```
-Test Files  18 passed (18)
-     Tests  216 passed (216)
+Test Files  21 passed (21)
+     Tests  233 passed (233)
 
-All files   % Stmts 97.19 | % Branch 87.48 | % Funcs 97.89 | % Lines 97.19
-src/core          98.86 | 91.98 | 100    | 98.86
-src/lib           87.55 | 76.47 | 100    | 87.55
-worker            95.68 | 84.18 | 93.33  | 95.68
+All files   % Stmts 97.64 | % Branch 89.15 | % Funcs 98.01 | % Lines 97.64
+src/core          98.86 | 92.03 | 100    | 98.86
+src/lib           93.14 | 90.90 | 100    | 93.14
+worker            95.79 | 84.38 | 93.93  | 95.79
 ```
 
 Thresholds enforced in `vitest.config.ts`: statements 90, branches 85, functions 90, lines 90.
@@ -34,7 +34,10 @@ covered by behaviour tests rather than line coverage, which is why they are outs
 | Capabilities | `tests/unit/actions.test.ts` | every external action requires confirmation, every contact id exists, unknown ids dropped, category filtering, priority cap, note appending |
 | Directory | `tests/unit/contacts.test.ts` | stable short codes, de-duplication, unknown ids, dial-safe format |
 | Evidence + confidence | `tests/unit/evidence-confidence.test.ts` | user text never verified, live data marked unavailable, model evidence only when used, confidence blend + cap + bands |
-| Merge + invariants | `tests/unit/analysis.test.ts` | schema-valid output, urgency floor, unknown action drop, location downgrade, confidence cap, category preservation, invalid model fallback, truncation, medical disclaimer |
+| Validation + assembly | `tests/unit/analysis.test.ts` | schema-valid output, urgency floor, unknown action drop, location downgrade, confidence cap, category preservation, invalid model fallback, truncation, medical disclaimer |
+| Browser API client | `tests/unit/api.test.ts` | payload shape, validated error body, error outside the contract, non-JSON error page, contract mismatch, unreadable body, transport failure, abort passthrough, health parsing |
+| Status copy | `tests/unit/status.test.ts` | idle/live/error/success live-region messages without echoing input |
+| Shared limits | `tests/unit/limits.test.ts` | image MIME type guard, request vs image limit ordering |
 | Prompt + contracts | `tests/unit/prompt-schema.test.ts` | every action id in the prompt, user-data fencing, response schema, request/response/health/error schemas, defaults, invalid enums |
 | HTTP boundary | `tests/unit/http.test.ts` | origin policy, MIME spoofing, magic bytes, 3 MB limit, CSP/HSTS headers, rate window, hashed client key |
 | API | `tests/integration/api.test.ts` | health, success without key, photo path, 400/413/415/422/429/403/405/404, allowlisted origin, injection handling, Gemini success/failure/malformed, notice safety, key never returned |

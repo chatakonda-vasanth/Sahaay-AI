@@ -118,6 +118,8 @@ export const validationCheckSchema = z.object({
   detail: z.string().min(1).max(260),
 });
 
+export type ValidationCheck = z.infer<typeof validationCheckSchema>;
+
 export const validationSchema = z.object({
   schemaValid: z.boolean(),
   repairedFields: z.array(z.string().max(80)).max(20),

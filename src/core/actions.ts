@@ -375,21 +375,23 @@ function clampPriority(value: number): number {
   return Math.max(1, Math.min(10, value));
 }
 
+/** Fallback ordering per category, ordered by how much immediate risk is removed. */
+const DEFAULT_ACTION_IDS: Record<SituationCategory, readonly string[]> = {
+  flood: ['move-to-higher-ground', 'call-emergency', 'avoid-wading', 'stay-put-and-signal', 'share-location', 'prepare-go-bag'],
+  fire: ['evacuate-building', 'call-fire-brigade', 'call-emergency', 'stay-put-and-signal', 'prepare-go-bag'],
+  traffic: ['stop-and-secure', 'call-emergency', 'report-road-hazard', 'document-situation', 'share-location'],
+  'public-safety': ['verify-claim-before-sharing', 'check-official-alerts', 'call-police', 'document-situation'],
+  'elderly-care': ['elderly-comfort-check', 'call-emergency', 'find-safe-place', 'contact-one-person', 'prepare-go-bag'],
+  'medical-info': ['call-ambulance', 'consult-clinician', 'organise-medical-records', 'contact-one-person'],
+  other: ['call-emergency', 'find-safe-place', 'contact-one-person', 'share-location', 'prepare-go-bag'],
+};
+
 /**
  * Fallback ordering used by the deterministic engine and as a floor for model
- * output. Ordered by how much immediate risk the action prevents.
+ * output.
  */
 export function defaultActionIdsFor(category: SituationCategory, medical: boolean): string[] {
-  const base: Record<SituationCategory, string[]> = {
-    flood: ['move-to-higher-ground', 'call-emergency', 'avoid-wading', 'stay-put-and-signal', 'share-location', 'prepare-go-bag'],
-    fire: ['evacuate-building', 'call-fire-brigade', 'call-emergency', 'stay-put-and-signal', 'prepare-go-bag'],
-    traffic: ['stop-and-secure', 'call-emergency', 'report-road-hazard', 'document-situation', 'share-location'],
-    'public-safety': ['verify-claim-before-sharing', 'check-official-alerts', 'call-police', 'document-situation'],
-    'elderly-care': ['elderly-comfort-check', 'call-emergency', 'find-safe-place', 'contact-one-person', 'prepare-go-bag'],
-    'medical-info': ['call-ambulance', 'consult-clinician', 'organise-medical-records', 'contact-one-person'],
-    other: ['call-emergency', 'find-safe-place', 'contact-one-person', 'share-location', 'prepare-go-bag'],
-  };
-  const ids = [...base[category]];
+  const ids = [...DEFAULT_ACTION_IDS[category]];
   if (medical) ids.unshift('call-ambulance');
   return Array.from(new Set(ids));
 }

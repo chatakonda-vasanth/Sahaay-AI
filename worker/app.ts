@@ -10,8 +10,15 @@ import {
 import { buildAnalysis, sanitizeNotices } from '../src/core/analysis';
 import { normalizeText } from '../src/core/text';
 import { DIRECTORY_REGION } from '../src/core/contacts';
-import { PROMPT_VERSION, MAX_REQUEST_BYTES, MAX_TEXT_CHARS } from '../src/core/limits';
 import {
+  PROMPT_VERSION,
+  MAX_REQUEST_BYTES,
+  MAX_TEXT_CHARS,
+  RATE_LIMIT_MAX_REQUESTS,
+  RATE_LIMIT_WINDOW_MS,
+} from '../src/core/limits';
+import {
+  DEFAULT_MODEL,
   RateLimiter,
   clientKey,
   hardenJson,
@@ -45,7 +52,8 @@ export function createApiApp(options: ApiOptions = {}) {
   const now = options.now ?? Date.now;
   const gemini = options.gemini ?? invokeGemini;
   const limiter =
-    options.rateLimiter ?? new RateLimiter({ max: 20, windowMs: 60_000, now });
+    options.rateLimiter ??
+    new RateLimiter({ max: RATE_LIMIT_MAX_REQUESTS, windowMs: RATE_LIMIT_WINDOW_MS, now });
 
   const resolveEnv = (bindings: RuntimeEnv | undefined): RuntimeEnv => ({
     ...options.env,
@@ -66,7 +74,7 @@ export function createApiApp(options: ApiOptions = {}) {
     const body = healthResponseSchema.parse({
       status: 'ok',
       aiConfigured: Boolean(env.GEMINI_API_KEY),
-      model: env.GEMINI_API_KEY ? env.GEMINI_MODEL ?? 'gemini-2.5-flash' : null,
+      model: env.GEMINI_API_KEY ? env.GEMINI_MODEL ?? DEFAULT_MODEL : null,
       directoryRegion: DIRECTORY_REGION,
       promptVersion: PROMPT_VERSION,
       timestamp: new Date(now()).toISOString(),
@@ -108,12 +116,12 @@ export function createApiApp(options: ApiOptions = {}) {
 
     const declaredLength = Number(request.headers.get('content-length') ?? '0');
     if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
-      return error(c, 413, 'PAYLOAD_TOO_LARGE', 'The request body is larger than the 4.5 MB limit.', env);
+      return payloadTooLarge(c, env);
     }
 
     const rateKey = await clientKey(request);
     const rate = limiter.check(rateKey);
-    c.header('x-ratelimit-limit', '20');
+    c.header('x-ratelimit-limit', String(RATE_LIMIT_MAX_REQUESTS));
     c.header('x-ratelimit-remaining', String(rate.remaining));
     if (!rate.allowed) {
       c.header('retry-after', String(rate.retryAfterSeconds));
@@ -127,7 +135,7 @@ export function createApiApp(options: ApiOptions = {}) {
       return error(c, 400, 'INVALID_BODY', 'The request body could not be read.', env);
     }
     if (rawBody.length > MAX_REQUEST_BYTES) {
-      return error(c, 413, 'PAYLOAD_TOO_LARGE', 'The request body is larger than the 4.5 MB limit.', env);
+      return payloadTooLarge(c, env);
     }
 
     let parsedJson: unknown;
@@ -164,10 +172,11 @@ export function createApiApp(options: ApiOptions = {}) {
       image = { mimeType: validation.mimeType, dataBase64: payload.image.dataBase64 };
     }
 
-    const maxChars = MAX_TEXT_CHARS;
     const notices: string[] = [];
     if (normalized.truncated) {
-      notices.push(`Your description was longer than ${maxChars} characters; the first ${maxChars} were analysed.`);
+      notices.push(
+        `Your description was longer than ${MAX_TEXT_CHARS} characters; the first ${MAX_TEXT_CHARS} were analysed.`,
+      );
     }
 
     const outcome = await runAnalysis({
@@ -219,7 +228,7 @@ type RunAnalysisArgs = {
 async function runAnalysis(args: RunAnalysisArgs): Promise<AnalyzeOutcome> {
   const started = args.now();
   const apiKey = args.env.GEMINI_API_KEY;
-  const model = args.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+  const model = args.env.GEMINI_MODEL ?? DEFAULT_MODEL;
 
   if (!apiKey) {
     // Real, tested analysis without a model. The caller builds the baseline from
@@ -272,6 +281,16 @@ function composeText(payload: AnalyzeRequest): string {
   if (!transcript) return payload.text;
   if (payload.text.includes(transcript)) return payload.text;
   return `${payload.text}\n\nVoice transcript: ${transcript}`;
+}
+
+function payloadTooLarge(c: Context<{ Bindings: RuntimeEnv }>, env: RuntimeEnv) {
+  return error(
+    c,
+    413,
+    'PAYLOAD_TOO_LARGE',
+    `The request body is larger than the ${MAX_REQUEST_BYTES / 1_000_000} MB limit.`,
+    env,
+  );
 }
 
 function safeOrigin(url: string): string {

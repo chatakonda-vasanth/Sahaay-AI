@@ -9,11 +9,18 @@ export const SPEECH_LOCALES: Record<SpeechLanguage, string> = {
   hi: 'hi-IN',
 };
 
+export const SPEECH_LANGUAGES: readonly SpeechLanguage[] = ['en', 'te', 'hi'];
+
 export const SPEECH_LANGUAGE_LABELS: Record<SpeechLanguage, string> = {
   en: 'English',
   te: 'Telugu',
   hi: 'Hindi',
 };
+
+/** Type guard for a language value coming from a form control. */
+export function isSpeechLanguage(value: string): value is SpeechLanguage {
+  return SPEECH_LANGUAGES.some((language) => language === value);
+}
 
 /**
  * Map a browser language tag to one of the three supported speech languages.

@@ -1,10 +1,18 @@
+import type { ExecutionContext } from 'hono';
 import { MAX_IMAGE_BYTES, type AllowedImageMimeType } from '../src/core/limits';
 
-/** Structural type for the Workers execution context (no @cloudflare types needed). */
-export type ExecutionContext = {
-  waitUntil: (promise: Promise<unknown>) => void;
-  passThroughOnException: () => void;
-};
+/**
+ * Minimal execution context for invoking the Hono app directly (Worker entry
+ * and the local dev server). Neither path needs background work, so the hooks
+ * are deliberate no-ops rather than an untyped escape hatch at each call site.
+ */
+export function createExecutionContext(): ExecutionContext {
+  return {
+    waitUntil: () => undefined,
+    passThroughOnException: () => undefined,
+    props: {},
+  };
+}
 
 export type RuntimeEnv = {
   GEMINI_API_KEY?: string;
@@ -63,6 +71,13 @@ export function secureResponse(
     statusText: response.statusText,
     headers,
   });
+}
+
+const ASSET_FILE = /\.[a-z0-9]{1,8}$/iu;
+
+/** True when the path names a static file rather than a client-side route. */
+export function isAssetPath(pathname: string): boolean {
+  return ASSET_FILE.test(pathname);
 }
 
 const JSON_ESCAPE = /[<>&\u2028\u2029]/gu;

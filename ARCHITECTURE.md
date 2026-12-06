@@ -23,9 +23,10 @@
 | Directory | `src/core/contacts.ts` | Static emergency contacts. Model output can reference ids, never numbers. |
 | Evidence | `src/core/evidence.ts` | Evidence items for user claims, engine inference, static directory, unavailable live data, model interpretation, photos. Medical disclaimer constant. |
 | Confidence | `src/core/confidence.ts` | Blends baseline and model scores, caps at `baseline + 0.15` and 0.92, maps to bands. |
-| Merge + validation | `src/core/analysis.ts` | Validates model output, enforces five invariants, materialises actions, assembles and re-parses the final `Analysis`. |
+| Validation boundary | `src/core/validation.ts` | Validates model output against the deterministic baseline: schema, action allowlist, urgency floor (including the fire floor), location precision and confidence cap. |
+| Merge + assembly | `src/core/analysis.ts` | Merges baseline and validated model fields, materialises allowlisted actions, builds evidence and confidence, assembles and re-parses the final `Analysis`. |
 | Prompt | `src/core/prompt.ts` | Short system prompt, fenced user data, Gemini response schema. |
-| Browser client | `src/lib/api.ts`, `src/hooks/useAnalysis.ts` | Typed fetch with abort, response re-validation in the browser, one in-flight analysis at a time, stale-response guard. |
+| Browser client | `src/lib/api.ts`, `src/hooks/useAnalysis.ts`, `src/lib/status.ts` | Typed fetch with abort, error-body and response re-validation in the browser, one in-flight analysis at a time, stale-response guard, pure live-region status copy. |
 | UI | `src/components/*`, `src/App.tsx` | Accessible form, voice dictation, photo input, analysis report, confirmation dialog, evidence and validation panels. |
 | HTTP boundary | `worker/http.ts` | Security headers, CSP, origin policy, image magic-byte validation, hashed client key, fixed-window rate limiter. |
 | API | `worker/app.ts` | Hono routes, request caps, validation, rate limiting, error mapping, Gemini call with bounded timeout and safe fallback notices. |

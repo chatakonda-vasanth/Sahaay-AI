@@ -1,4 +1,10 @@
-import { analyzeResponseSchema, healthResponseSchema, type AnalyzeResponse, type HealthResponse } from '../core/schema';
+import {
+  analyzeResponseSchema,
+  errorResponseSchema,
+  healthResponseSchema,
+  type AnalyzeResponse,
+  type HealthResponse,
+} from '../core/schema';
 
 export class ApiError extends Error {
   readonly code: string;
@@ -22,23 +28,29 @@ export type AnalyzeInput = {
   locale?: string;
 };
 
+/** Client-side view of the analysis lifecycle, shared by the hook and the UI. */
+export type AnalysisState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; response: AnalyzeResponse }
+  | { status: 'error'; error: ApiError };
+
+/**
+ * Turn an error response into an ApiError. The body is untrusted: it is
+ * validated against the documented error contract, and anything else falls back
+ * to a generic, non-echoing message.
+ */
 async function readError(response: Response): Promise<ApiError> {
-  let code = 'REQUEST_FAILED';
-  let message = 'The request could not be completed.';
-  let fieldErrors: string[] = [];
   try {
-    const body = (await response.json()) as {
-      error?: { code?: unknown; message?: unknown; fieldErrors?: unknown };
-    };
-    if (typeof body.error?.code === 'string') code = body.error.code;
-    if (typeof body.error?.message === 'string') message = body.error.message;
-    if (Array.isArray(body.error?.fieldErrors)) {
-      fieldErrors = body.error.fieldErrors.filter((item): item is string => typeof item === 'string');
+    const parsed = errorResponseSchema.safeParse(await response.json());
+    if (parsed.success) {
+      const { code, message, fieldErrors } = parsed.data.error;
+      return new ApiError(code, message, response.status, fieldErrors ?? []);
     }
   } catch {
     // A non-JSON error page is still an error; keep the generic message.
   }
-  return new ApiError(code, message, response.status, fieldErrors);
+  return new ApiError('REQUEST_FAILED', 'The request could not be completed.', response.status);
 }
 
 export async function analyze(input: AnalyzeInput, signal: AbortSignal): Promise<AnalyzeResponse> {
@@ -47,7 +59,7 @@ export async function analyze(input: AnalyzeInput, signal: AbortSignal): Promise
     response = await fetch('/api/analyze', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...input, inputMode: input.inputMode }),
+      body: JSON.stringify(input),
       signal,
       credentials: 'same-origin',
     });
@@ -69,7 +81,7 @@ export async function analyze(input: AnalyzeInput, signal: AbortSignal): Promise
   if (!parsed.success) {
     throw new ApiError('BAD_RESPONSE', 'The server returned an unexpected result. Please try again.', response.status);
   }
-  return parsed.data as AnalyzeResponse;
+  return parsed.data;
 }
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse | null> {
@@ -77,7 +89,7 @@ export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse 
     const response = await fetch('/api/health', { signal, credentials: 'same-origin' });
     if (!response.ok) return null;
     const parsed = healthResponseSchema.safeParse(await response.json());
-    return parsed.success ? (parsed.data as HealthResponse) : null;
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }

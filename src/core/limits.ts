@@ -4,7 +4,6 @@
  */
 export const MAX_TEXT_CHARS = 4000;
 export const MAX_IMAGE_BYTES = 3_000_000;
-export const MAX_IMAGE_BASE64_CHARS = Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 8;
 export const MAX_REQUEST_BYTES = 4_500_000;
 export const MIN_TEXT_CHARS = 4;
 
@@ -18,5 +17,10 @@ export const MAX_UNCERTAINTIES = 5;
 
 export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
+
+/** Type guard for an untrusted MIME type string (e.g. from a File). */
+export function isAllowedImageMimeType(value: string): value is AllowedImageMimeType {
+  return ALLOWED_IMAGE_MIME_TYPES.some((allowed) => allowed === value);
+}
 
 export const PROMPT_VERSION = 'sahaayai-analysis-v1';

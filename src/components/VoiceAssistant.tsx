@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { Analysis } from '../core/schema';
 import {
+  SPEECH_LANGUAGES,
   SPEECH_LANGUAGE_LABELS,
   SPEECH_LOCALES,
+  isSpeechLanguage,
   speechLanguageFromTag,
   type SpeechLanguage,
 } from '../lib/speech';
@@ -63,10 +65,13 @@ export function VoiceAssistant({ analysis }: Props) {
             <span>Speech language</span>
             <select
               value={language}
-              onChange={(event) => setLanguage(event.target.value as SpeechLanguage)}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (isSpeechLanguage(next)) setLanguage(next);
+              }}
               aria-label="Speech language"
             >
-              {(Object.keys(SPEECH_LANGUAGE_LABELS) as SpeechLanguage[]).map((code) => (
+              {SPEECH_LANGUAGES.map((code) => (
                 <option key={code} value={code}>
                   {SPEECH_LANGUAGE_LABELS[code]}
                 </option>

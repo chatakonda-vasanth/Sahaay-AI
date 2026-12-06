@@ -487,3 +487,12 @@ function scoreBaselineConfidence(args: {
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
+
+/** Plain-language summary of a deterministic reading, used when no model text exists. */
+export function defaultSummary(baseline: Baseline): string {
+  const labels = baseline.detectedLabels.slice(0, 3);
+  if (labels.length === 0) {
+    return 'Not enough detail to classify the situation yet. The questions below are the fastest way to make this actionable.';
+  }
+  return `Your description points to ${labels.join(', ')}. The plan below is ordered to reduce immediate risk first.`;
+}

@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { analyze, ApiError, type AnalyzeInput } from '../lib/api';
-import type { AnalyzeResponse } from '../core/schema';
+import { analyze, ApiError, type AnalysisState, type AnalyzeInput } from '../lib/api';
 
-export type AnalysisState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'success'; response: AnalyzeResponse }
-  | { status: 'error'; error: ApiError };
+export type { AnalysisState };
 
 /**
  * One analysis at a time. Starting a new run aborts the previous one, and a

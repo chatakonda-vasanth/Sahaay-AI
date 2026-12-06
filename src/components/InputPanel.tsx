@@ -4,6 +4,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_TEXT_CHARS,
   MIN_TEXT_CHARS,
+  isAllowedImageMimeType,
   type AllowedImageMimeType,
 } from '../core/limits';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
@@ -66,7 +67,8 @@ export function InputPanel({
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
     setFileError(null);
-    if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type as AllowedImageMimeType)) {
+    const mimeType = file.type;
+    if (!isAllowedImageMimeType(mimeType)) {
       setFileError('Choose a JPEG, PNG or WebP image.');
       return;
     }
@@ -81,7 +83,7 @@ export function InputPanel({
       if (comma < 0) throw new Error('bad data url');
       onImageChange({
         name: file.name || 'photo',
-        mimeType: file.type as AllowedImageMimeType,
+        mimeType,
         dataBase64: dataUrl.slice(comma + 1),
         previewUrl: dataUrl,
       });
