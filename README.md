@@ -10,9 +10,9 @@ what to do first, and which parts are **not** verified.
 - Live preview (published): **https://sahaayai-4sbg99-preview.freebuff.site**
 - Production environment (not published): https://sahaayai-4sbg99.freebuff.site
 
-> The deployment currently has no Gemini API key configured, so it runs the deterministic safety
-> analyzer and says so in the UI. Add `GEMINI_API_KEY` in Sites -> Secrets, then redeploy, to enable
-> Gemini interpretation. Every validation and safety rule is identical in both modes.
+> Gemini interpretation is enabled by setting `GEMINI_API_KEY` in Sites -> Secrets and redeploying.
+> Without a key the app runs the deterministic safety analyzer and says so in the UI. Every
+> validation and safety rule is identical in both modes.
 
 ---
 
@@ -112,7 +112,7 @@ Other commands:
 ```bash
 npm run typecheck     # tsc --noEmit, strict
 npm run lint          # eslint, zero warnings allowed
-npm test              # 185 tests
+npm test              # 216 tests, 18 files
 npm run test:coverage # coverage with enforced thresholds
 npm run build         # typecheck + UI build + worker bundle
 npm run verify        # typecheck + lint + coverage + build

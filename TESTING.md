@@ -3,21 +3,21 @@
 ## Commands
 
 ```bash
-npm test                 # 185 tests, 16 files
+npm test                 # 216 tests, 18 files
 npm run test:coverage    # same run + enforced thresholds
 npm run verify           # typecheck + lint + coverage + production build
 ```
 
-Measured on 2026-12-05 with Node 24 / Vitest 2.1.8:
+Measured on 2026-12-06 with Node 24 / Vitest 2.1.8:
 
 ```
-Test Files  16 passed (16)
-     Tests  185 passed (185)
+Test Files  18 passed (18)
+     Tests  216 passed (216)
 
-All files   % Stmts 97.54 | % Branch 87.18 | % Funcs 97.77 | % Lines 97.54
-src/core          98.64 | 90.74 | 100    | 98.64
-src/lib           90.00 | 71.87 | 100    | 90.00
-worker            95.69 | 84.18 | 93.33  | 95.69
+All files   % Stmts 97.19 | % Branch 87.48 | % Funcs 97.89 | % Lines 97.19
+src/core          98.86 | 91.98 | 100    | 98.86
+src/lib           87.55 | 76.47 | 100    | 87.55
+worker            95.68 | 84.18 | 93.33  | 95.68
 ```
 
 Thresholds enforced in `vitest.config.ts`: statements 90, branches 85, functions 90, lines 90.
